@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { LocalMessage } from 'stream-chat';
 
@@ -19,7 +19,11 @@ import type { MarkdownStyle, Theme } from '../../../contexts/themeContext/utils/
 import { useTranslatedMessage } from '../../../hooks/useTranslatedMessage';
 
 const styles = StyleSheet.create({
-  textContainer: { maxWidth: 250, paddingHorizontal: 16 },
+  textContainer: { 
+    maxWidth: 250, 
+    paddingHorizontal: 16,
+    ...(Platform.OS === 'android' ? { flexDirection: 'row', flexWrap: 'wrap' } : {})
+  },
 });
 
 export type MessageTextProps = MessageTextContainerProps & {

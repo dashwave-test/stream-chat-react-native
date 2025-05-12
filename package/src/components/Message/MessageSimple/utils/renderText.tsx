@@ -326,7 +326,15 @@ export const renderText = (params: RenderTextParams) => {
       // and simply not render rest of the paragraphs.
       if (state.key === '0' || state.key === 0) {
         return (
-          <Text key={state.key} numberOfLines={messageTextNumberOfLines} style={styles.paragraph}>
+          <Text 
+            key={state.key} 
+            numberOfLines={messageTextNumberOfLines} 
+            style={[
+              styles.paragraph,
+              // Ensure text wraps properly on Android with accessibility settings
+              Platform.OS === 'android' ? { flex: 1, flexWrap: 'wrap' } : {}
+            ]}
+          >
             {output(node.content, state)}
           </Text>
         );
@@ -336,7 +344,14 @@ export const renderText = (params: RenderTextParams) => {
     }
 
     return (
-      <Text key={state.key} style={styles.paragraph}>
+      <Text 
+        key={state.key} 
+        style={[
+          styles.paragraph,
+          // Ensure text wraps properly on Android with accessibility settings
+          Platform.OS === 'android' ? { flex: 1, flexWrap: 'wrap' } : {}
+        ]}
+      >
         {output(node.content, state)}
       </Text>
     );
@@ -426,7 +441,7 @@ export const renderText = (params: RenderTextParams) => {
     link: { react: linkReact },
     list: { react: listReact },
     // Truncate long text content in the message overlay
-    paragraph: messageTextNumberOfLines ? { react: paragraphTextReact } : {},
+    paragraph: { react: paragraphTextReact },
     // we have no react rendering support for reflinks
     reflink: { match: () => null },
     sublist: { react: listReact },
@@ -434,7 +449,7 @@ export const renderText = (params: RenderTextParams) => {
       ? {
           mentions: {
             match: mentionsMatchFunction,
-            order: defaultRules.text.order - 0.5,
+            order: defaultRules.text.text.order - 0.5,
             parse: mentionsParseFunction,
             react: mentionsReact,
           },
