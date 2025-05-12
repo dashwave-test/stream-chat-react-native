@@ -43,7 +43,8 @@ export const useChatClient = () => {
     // unsubscribe from previous push listeners
     unsubscribePushListenersRef.current?.();
     const client = StreamChat.getInstance(config.apiKey, {
-      timeout: 6000,
+      timeout: 15000, // Increased timeout for better reconnection handling
+      retryInterval: 2000, // Retry interval for connection attempts
       // logger: (type, msg) => console.log(type, msg)
     });
     setChatClient(client);

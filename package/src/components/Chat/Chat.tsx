@@ -187,7 +187,7 @@ const ChatWithContext = (props: PropsWithChildren<ChatProps>) => {
       };
       client.deviceIdentifier = { os: `${Platform.OS} ${Platform.Version}` };
       // This is to disable recovery related logic in js client, since we handle it in this SDK
-      client.recoverStateOnReconnect = false;
+      client.recoverStateOnReconnect = true; // Changed to true to enable automatic reconnection
       client.persistUserOnConnectionFailure = enableOfflineSupport;
     }
 
