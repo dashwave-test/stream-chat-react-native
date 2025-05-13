@@ -377,7 +377,7 @@ const MessageListWithContext = (props: MessageListPropsWithContext) => {
    * Last messageID that was scrolled to after loading a new message list,
    * this flag keeps track of it so that we dont scroll to it again on target message set
    */
-  const messageIdLastScrolledToRef = useRef<string>(undefined);
+  messageIdLastScrolledToRef = useRef<string>(undefined);
   const [hasMoved, setHasMoved] = useState(false);
   const lastReceivedId = useMemo(
     () => getLastReceivedMessage(processedMessageList)?.id,
@@ -391,6 +391,9 @@ const MessageListWithContext = (props: MessageListPropsWithContext) => {
   // ref for channel to use in useEffect without triggering it on channel change
   const channelRef = useRef(channel);
   channelRef.current = channel;
+
+  // Track the last viewed message timestamp to help determine when to mark messages as read
+  const lastViewedMessageTimestampRef = useRef<number | null>(null);
 
   const updateStickyHeaderDateIfNeeded = useStableCallback((viewableItems: ViewToken[]) => {
     if (!viewableItems.length) {
@@ -423,6 +426,7 @@ const MessageListWithContext = (props: MessageListPropsWithContext) => {
 
   /**
    * This function should show or hide the unread indicator depending on the
+   * visible messages and mark messages as read when appropriate
    */
   const updateStickyUnreadIndicator = useStableCallback((viewableItems: ViewToken[]) => {
     if (!viewableItems.length) {
@@ -443,6 +447,28 @@ const MessageListWithContext = (props: MessageListPropsWithContext) => {
 
       const unreadIndicatorDate = channelUnreadState?.last_read.getTime();
       const lastItemDate = lastItemCreatedAt.getTime();
+
+      // Check if we should mark messages as read
+      // We mark messages as read when:
+      // 1. The user has scrolled to view unread messages
+      // 2. The last viewed message timestamp is older than the current message
+      // 3. The current message is newer than the last read timestamp
+      if (
+        unreadIndicatorDate && 
+        lastItemDate > unreadIndicatorDate &&
+        (!lastViewedMessageTimestampRef.current || lastItemDate > lastViewedMessageTimestampRef.current)
+      ) {
+        // Update the last viewed message timestamp
+        lastViewedMessageTimestampRef.current = lastItemDate;
+        
+        // If we've been looking at unread messages for more than 2 seconds, mark them as read
+        setTimeout(() => {
+          // Only mark as read if we're still looking at the same or newer messages
+          if (lastViewedMessageTimestampRef.current && lastViewedMessageTimestampRef.current <= lastItemDate) {
+            markRead({ updateChannelUnreadState: true });
+          }
+        }, 2000);
+      }
 
       if (
         !channel.state.messagePagination.hasPrev &&
@@ -747,7 +773,7 @@ const MessageListWithContext = (props: MessageListPropsWithContext) => {
       const showUnreadSeparator =
         isLastReadMessage &&
         !isNewestMessage &&
-        // The `channelUnreadState?.first_unread_message_id` is here for sent messages unread label
+        // The `channelUnreadState?.first_unread_message_id`is here for sent messages unread label
         (!!channelUnreadState?.first_unread_message_id || !!channelUnreadState?.unread_messages);
 
       const showUnreadUnderlay = !!shouldShowUnreadUnderlay && showUnreadSeparator;
