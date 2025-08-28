@@ -467,6 +467,9 @@ const MessageListWithContext = (props: MessageListPropsWithContext) => {
       if (unreadIndicatorDate && lastItemDate > unreadIndicatorDate) {
         setIsUnreadNotificationOpen(true);
       } else {
+        if (isUnreadNotificationOpen) {
+          markRead();
+        }
         setIsUnreadNotificationOpen(false);
       }
     }
