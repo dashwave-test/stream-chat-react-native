@@ -48,7 +48,7 @@ export const useIsOnline = (client: StreamChat, closeConnectionOnBackground = tr
     const handleRecoveredEvent = () => setConnectionRecovering(false);
 
     const notifyChatClient = (isConnected: boolean | null) => {
-      if (client?.wsConnection && isConnected) {
+      if (client?.wsConnection) {
         if (isConnected) {
           client.wsConnection.onlineStatusChanged({
             type: 'online',
