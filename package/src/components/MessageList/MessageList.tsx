@@ -298,6 +298,7 @@ const MessageListWithContext = (props: MessageListPropsWithContext) => {
     UnreadMessagesNotification,
   } = props;
   const [isUnreadNotificationOpen, setIsUnreadNotificationOpen] = useState<boolean>(false);
+  const [hasShownUnreadNotification, setHasShownUnreadNotification] = useState(false);
   const { theme } = useTheme();
 
   const {
@@ -466,7 +467,12 @@ const MessageListWithContext = (props: MessageListPropsWithContext) => {
       }
       if (unreadIndicatorDate && lastItemDate > unreadIndicatorDate) {
         setIsUnreadNotificationOpen(true);
+        setHasShownUnreadNotification(true);
       } else {
+        if (hasShownUnreadNotification) {
+          markRead();
+          setHasShownUnreadNotification(false);
+        }
         setIsUnreadNotificationOpen(false);
       }
     }
@@ -518,33 +524,14 @@ const MessageListWithContext = (props: MessageListPropsWithContext) => {
    * Effect to mark the channel as read when the user scrolls to the bottom of the message list.
    */
   useEffect(() => {
-    const shouldMarkRead = () => {
-      return (
-        !channelUnreadState?.first_unread_message_id &&
-        !scrollToBottomButtonVisible &&
-        client.user?.id &&
-        !hasReadLastMessage(channel, client.user?.id)
-      );
-    };
+    const shouldMarkRead = () =>
+      !scrollToBottomButtonVisible &&
+      !!client.user?.id &&
+      !hasReadLastMessage(channel, client.user?.id);
 
     const handleEvent = async (event: Event) => {
       const mainChannelUpdated = !event.message?.parent_id || event.message?.show_in_channel;
-      // When the scrollToBottomButtonVisible is true, we need to manually update the channelUnreadState.
-      if (scrollToBottomButtonVisible || channelUnreadState?.first_unread_message_id) {
-        setChannelUnreadState((prev) => {
-          const previousUnreadCount = prev?.unread_messages ?? 0;
-          const previousLastMessage = getPreviousLastMessage(channel.state.messages, event.message);
-          return {
-            ...(prev || {}),
-            last_read:
-              prev?.last_read ??
-              (previousUnreadCount === 0 && previousLastMessage?.created_at
-                ? new Date(previousLastMessage.created_at)
-                : new Date(0)), // not having information about the last read message means the whole channel is unread,
-            unread_messages: previousUnreadCount + 1,
-          };
-        });
-      } else if (mainChannelUpdated && shouldMarkRead()) {
+      if (mainChannelUpdated && shouldMarkRead()) {
         await markRead();
       }
     };
@@ -554,15 +541,7 @@ const MessageListWithContext = (props: MessageListPropsWithContext) => {
     return () => {
       listener?.unsubscribe();
     };
-  }, [
-    channel,
-    channelUnreadState?.first_unread_message_id,
-    client.user?.id,
-    markRead,
-    scrollToBottomButtonVisible,
-    setChannelUnreadState,
-    threadList,
-  ]);
+  }, [channel, client.user?.id, markRead, scrollToBottomButtonVisible, threadList]);
 
   useEffect(() => {
     /**
